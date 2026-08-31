@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VIP CLASSIC REEL GACHA</title>
+
+  <!-- MANIFEST PWA -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#090a0f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/1055/1055823.png">
+
+  <!-- LIBRARIES -->
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: #07080c;
+      background-image: 
+        radial-gradient(circle at 50% 10%, rgba(212, 175, 55, 0.15) 0%, transparent 50%),
+        radial-gradient(circle at 50% 90%, rgba(15, 23, 42, 0.8) 0%, transparent 60%);
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Pattern Bintang/Dust Ornamen Klasik */
+    body::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: radial-gradient(1.5px 1.5px at 30px 40px, rgba(212,175,55,0.25), rgba(0,0,0,0)),
+                  radial-gradient(2px 2px at 70px 110px, rgba(255,255,255,0.1), rgba(0,0,0,0));
+      background-size: 100px 100px;
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    /* INDIKATOR POJOK KANAN ATAS ELEGAN */
+    .status-indicator-corner {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #ef4444; /* Standard Merah */
+      box-shadow: 0 0 10px #ef4444;
+      z-index: 999;
+      transition: all 0.4s ease;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    .status-indicator-corner.connected {
+      background: #10b981;
+      box-shadow: 0 0 12px #10b981;
+      animation: pulseGreen 2s infinite;
+    }
+
+    @keyframes pulseGreen {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { transform: scale(1.15); box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    .header-title {
+      font-family: 'Cinzel', serif;
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 4px;
+      background: linear-gradient(135deg, #fff6d1 0%, #d4af37 50%, #aa7c11 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-align: center;
+      margin-bottom: 24px;
+      text-transform: uppercase;
+      filter: drop-shadow(0 4px 15px rgba(212, 175, 55, 0.3));
+    }
+
+    .container {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    /* CARD VINTAGE CASINO STYLE */
+    .card {
+      position: relative;
+      background: linear-gradient(145deg, rgba(20, 22, 33, 0.8), rgba(10, 11, 17, 0.9));
+      border: 1px solid rgba(212, 175, 55, 0.25);
+      backdrop-filter: blur(20px);
+      border-radius: 18px;
+      padding: 22px;
+      text-align: center;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+
+    .card.disabled-card {
+      opacity: 0.3;
+      filter: grayscale(100%);
+      pointer-events: none;
+      border-color: rgba(255, 255, 255, 0.05);
+    }
+
+    .card.active {
+      border-color: rgba(212, 175, 55, 0.8);
+      box-shadow: 0 0 25px rgba(212, 175, 55, 0.15), inset 0 0 15px rgba(212, 175, 55, 0.05);
+    }
+
+    .round-title {
+      font-family: 'Cinzel', serif;
+      font-size: 13px;
+      letter-spacing: 2px;
+      color: #d4af37;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+      font-weight: 700;
+    }
+
+    /* FRAME REEL ROLL */
+    .reel-wrapper {
+      position: relative;
+      width: 100%;
+      height: 84px;
+      background: #040508;
+      border-radius: 12px;
+      border: 1px solid rgba(212, 175, 55, 0.4);
+      margin-bottom: 18px;
+      overflow: hidden;
+      box-shadow: inset 0 0 25px rgba(0, 0, 0, 0.95);
+    }
+
+    /* JARUM PANAH EMAS */
+    .reel-pointer {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 0; height: 0;
+      border-top: 10px solid transparent;
+      border-bottom: 10px solid transparent;
+      border-right: 18px solid #d4af37;
+      z-index: 10;
+      filter: drop-shadow(0 0 6px rgba(212, 175, 55, 0.8));
+    }
+
+    .reel-track {
+      display: flex;
+      flex-direction: column;
+      position: absolute;
+      width: 100%;
+      top: 0;
+      left: 0;
+    }
+
+    .reel-item {
+      height: 84px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Cinzel', serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: #f3e5ab;
+      padding: 0 35px 0 15px;
+    }
+
+    /* TOMBOL GOLD METALIK */
+    .btn-gacha {
+      width: 100%;
+      padding: 14px;
+      font-family: 'Cinzel', serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      border: 1px solid #ffd700;
+      border-radius: 10px;
+      cursor: pointer;
+      background: linear-gradient(180deg, #d4af37 0%, #8a6d1b 100%);
+      color: #07080c;
+      box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
+      transition: all 0.3s ease;
+    }
+
+    .btn-gacha:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(212, 175, 55, 0.5);
+      background: linear-gradient(180deg, #e5c158 0%, #a18025 100%);
+    }
+
+    .btn-gacha:disabled {
+      background: rgba(255, 255, 255, 0.05);
+      color: #4b5563;
+      border-color: rgba(255, 255, 255, 0.08);
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .btn-refresh {
+      width: 100%;
+      max-width: 440px;
+      margin-top: 20px;
+      padding: 13px;
+      font-family: 'Cinzel', serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      background: transparent;
+      color: #d4af37;
+      border: 1px solid rgba(212, 175, 55, 0.3);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .btn-refresh:hover {
+      background: rgba(212, 175, 55, 0.1);
+      border-color: rgba(212, 175, 55, 0.6);
+    }
+
+    /* BADGE RARITY HASIL */
+    .badge {
+      display: inline-block;
+      padding: 8px 22px;
+      border-radius: 20px;
+      font-family: 'Cinzel', serif;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 1px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+
+    .rarity-Couple { background: rgba(236, 72, 153, 0.15); border: 1px solid #ec4899; color: #f472b6; }
+    .rarity-Rare { background: rgba(59, 130, 246, 0.15); border: 1px solid #3b82f6; color: #60a5fa; }
+    .rarity-Epic { background: rgba(168, 85, 247, 0.15); border: 1px solid #a855f7; color: #c084fc; }
+    .rarity-Legendary { background: rgba(234, 179, 8, 0.15); border: 1px solid #eab308; color: #fde047; }
+    .rarity-Mythic { background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; color: #f87171; }
+
+    .winner-text {
+      font-family: 'Poppins', sans-serif;
+      color: #fff6d1;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-shadow: 0 0 15px rgba(212, 175, 55, 0.6);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- INDIKATOR WARNA KONEKSI POJOK KANAN ATAS -->
+  <div class="status-indicator-corner" id="statusDot" title="Merah: Belum Konek | Hijau: Terhubung"></div>
+
+  <div class="header-title">⚜️ ROYAL GACHA VIP ⚜️</div>
+
+  <div class="container">
+    <!-- RONDE 1 -->
+    <div class="card active" id="cardR1">
+      <div class="round-title">Ronde 1: Undian Rarity</div>
+      <div class="reel-wrapper">
+        <div class="reel-pointer"></div>
+        <div class="reel-track" id="trackRonde1">
+          <div class="reel-item">? ? ?</div>
+        </div>
+      </div>
+      <button class="btn-gacha" id="btnRonde1" disabled>SPIN RONDE 1</button>
+    </div>
+
+    <!-- RONDE 2 -->
+    <div class="card disabled-card" id="cardR2">
+      <div class="round-title">Ronde 2: ID Pemenang Spesifik</div>
+      <div class="reel-wrapper">
+        <div class="reel-pointer"></div>
+        <div class="reel-track" id="trackRonde2">
+          <div class="reel-item" style="font-size: 12px; color: #6b7280; font-family: 'Poppins';">Selesaikan Ronde 1 Terlebih Dahulu</div>
+        </div>
+      </div>
+      <button class="btn-gacha" id="btnRonde2" disabled>SPIN RONDE 2</button>
+    </div>
+  </div>
+
+  <button class="btn-refresh" id="btnResetGacha">↻ RESET UTAMA</button>
+
+  <script>
+    const SECRET_ADMIN_KEY = "GACHA_SERVER_KEY_VIP_99";
+    const rarityList = ["Couple 💖", "Rare 💙", "Epic 💜", "Legendary 💛", "Mythic 🔴"];
+    
+    let conn = null;
+    let lockedR1 = null;
+    let lockedR2 = null;
+    let roomDatabase = {};
+    let selectedRarityResult = null;
+
+    const statusDot = document.getElementById('statusDot');
+
+    // AUDIO ENGINE (WEBAUDIO API)
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) audioCtx = new AudioCtx();
+    }
+
+    function playTickSound() {
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(550, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(110, audioCtx.currentTime + 0.04);
+      gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.04);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.04);
+    }
+
+    function playVictorySound() {
+      if (!audioCtx) return;
+      const notes = [523.25, 659.25, 783.99, 1046.50];
+      notes.forEach((freq, idx) => {
+        setTimeout(() => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.35);
+        }, idx * 90);
+      });
+    }
+
+    // KONEKSI PEERJS TO ADMIN WEB
+    const peer = new Peer({
+      config: {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' }
+        ]
+      }
+    });
+
+    peer.on('open', () => {
+      connectToControl();
+    });
+
+    function connectToControl() {
+      conn = peer.connect(SECRET_ADMIN_KEY);
+
+      conn.on('open', () => {
+        statusDot.classList.add('connected');
+        document.getElementById('btnRonde1').disabled = false;
+        conn.send({ type: 'REQ_STATE' });
+      });
+
+      conn.on('data', (data) => {
+        if (data && data.type === 'SYNC_STATE') {
+          lockedR1 = data.lockedR1;
+          lockedR2 = data.lockedR2;
+          if (data.roomDatabase) roomDatabase = data.roomDatabase;
+        }
+      });
+
+      conn.on('close', () => {
+        statusDot.classList.remove('connected');
+        document.getElementById('btnRonde1').disabled = true;
+        setTimeout(connectToControl, 3000);
+      });
+
+      conn.on('error', () => {
+        statusDot.classList.remove('connected');
+      });
+    }
+
+    const trackR1 = document.getElementById('trackRonde1');
+    const trackR2 = document.getElementById('trackRonde2');
+    const btnR1 = document.getElementById('btnRonde1');
+    const btnR2 = document.getElementById('btnRonde2');
+    const btnReset = document.getElementById('btnResetGacha');
+    const cardR1 = document.getElementById('cardR1');
+    const cardR2 = document.getElementById('cardR2');
+
+    // ANIMASI SPIN REEL
+    function startDramaticReel(trackElement, itemsPool, finalWinnerHTML, onFinished) {
+      initAudio();
+
+      let generatedItems = [];
+      for (let i = 0; i < 50; i++) {
+        generatedItems.push(itemsPool[Math.floor(Math.random() * itemsPool.length)]);
+      }
+
+      let htmlContent = "";
+      generatedItems.forEach(item => {
+        htmlContent += `<div class="reel-item">${item}</div>`;
+      });
+      htmlContent += `<div class="reel-item">${finalWinnerHTML}</div>`;
+      trackElement.innerHTML = htmlContent;
+
+      let currentTop = 0;
+      let speed = 35;
+      const itemHeight = 84;
+      const targetTop = -(generatedItems.length * itemHeight);
+      let lastTickIndex = 0;
+
+      function animate() {
+        currentTop -= speed;
+        trackElement.style.top = currentTop + "px";
+
+        let currentItemIndex = Math.floor(Math.abs(currentTop) / itemHeight);
+        if (currentItemIndex > lastTickIndex) {
+          playTickSound();
+          lastTickIndex = currentItemIndex;
+        }
+
+        let remainingDistance = Math.abs(targetTop - currentTop);
+
+        if (remainingDistance < 1200 && remainingDistance >= 400) {
+          speed = remainingDistance / 25;
+        } else if (remainingDistance < 400 && remainingDistance >= 100) {
+          speed = remainingDistance / 35;
+        } else if (remainingDistance < 100) {
+          speed = Math.max(0.6, remainingDistance / 45);
+        }
+
+        if (currentTop > targetTop) {
+          requestAnimationFrame(animate);
+        } else {
+          trackElement.style.top = targetTop + "px";
+          playVictorySound();
+          if (onFinished) onFinished();
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    // ACTION SPIN RONDE 1
+    btnR1.onclick = () => {
+      btnR1.disabled = true;
+
+      selectedRarityResult = lockedR1 ? lockedR1 : rarityList[Math.floor(Math.random() * rarityList.length)];
+      let cleanRarity = selectedRarityResult.split(' ')[0].trim();
+      let winnerBadgeHTML = `<span class="badge rarity-${cleanRarity}">${selectedRarityResult}</span>`;
+
+      startDramaticReel(trackR1, rarityList, winnerBadgeHTML, () => {
+        cardR1.classList.remove('active');
+        cardR1.classList.add('disabled-card');
+        cardR2.classList.remove('disabled-card');
+        cardR2.classList.add('active');
+        trackR2.innerHTML = `<div class="reel-item" style="font-size: 18px;">? ? ? ? ?</div>`;
+        btnR2.disabled = false;
+      });
+    };
+
+    // ACTION SPIN RONDE 2
+    btnR2.onclick = () => {
+      btnR2.disabled = true;
+
+      let pool = (roomDatabase && roomDatabase[selectedRarityResult] && roomDatabase[selectedRarityResult].length > 0)
+                 ? roomDatabase[selectedRarityResult] 
+                 : ["10001", "10002"];
+
+      let finalID = lockedR2 ? lockedR2 : pool[Math.floor(Math.random() * pool.length)];
+      let winnerTextHTML = `<span class="winner-text">ID: ${finalID}</span>`;
+
+      startDramaticReel(trackR2, pool, winnerTextHTML, () => {
+        confetti({ particleCount: 160, spread: 100, origin: { y: 0.6 } });
+      });
+    };
+
+    // ACTION RESET
+    btnReset.onclick = () => {
+      trackR1.style.top = "0px";
+      trackR1.innerHTML = `<div class="reel-item">? ? ?</div>`;
+      btnR1.disabled = false;
+      cardR1.classList.remove('disabled-card');
+      cardR1.classList.add('active');
+
+      trackR2.style.top = "0px";
+      trackR2.innerHTML = `<div class="reel-item" style="font-size: 12px; color: #6b7280; font-family: 'Poppins';">Selesaikan Ronde 1 Terlebih Dahulu</div>`;
+      btnR2.disabled = true;
+      cardR2.classList.add('disabled-card');
+      cardR2.classList.remove('active');
+
+      selectedRarityResult = null;
+      if (conn && conn.open) conn.send({ type: 'REQ_STATE' });
+    };
+  </script>
+</body>
+</html>
